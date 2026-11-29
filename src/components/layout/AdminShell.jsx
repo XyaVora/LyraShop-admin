@@ -18,6 +18,7 @@ const NAV = [
   { to: "/categories", label: "Danh mục", icon: FolderTree, roles: ["ADMIN", "CATALOG_MANAGER"] },
   { to: "/orders", label: "Đơn hàng", icon: ShoppingBag, roles: ["ADMIN", "ORDER_MANAGER", "SUPPORT"] },
   { to: "/returns", label: "Trả hàng", icon: RotateCcw, roles: ["ADMIN", "ORDER_MANAGER", "SUPPORT"] },
+  { to: "/payments/sepay", label: "Đối soát SePay", icon: ClipboardList, roles: ["ADMIN"] },
   { to: "/users", label: "Tài khoản", icon: Users, roles: ["ADMIN", "ORDER_MANAGER", "SUPPORT"] },
   { to: "/reviews", label: "Đánh giá", icon: Star, roles: ["ADMIN", "CATALOG_MANAGER", "SUPPORT"] },
   { to: "/promotions", label: "Khuyến mãi", icon: BadgePercent, roles: ["ADMIN", "CATALOG_MANAGER"] },

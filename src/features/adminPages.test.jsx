@@ -11,6 +11,7 @@ vi.mock("../services/api/adminApi.js", () => ({
   adminApi: {
     getOrder: vi.fn(),
     updateOrderStatus: vi.fn(),
+    confirmSepayPayment: vi.fn(),
     updateOrderTracking: vi.fn(),
     listOrderTrackingEvents: vi.fn().mockResolvedValue([]),
     createOrderTrackingEvent: vi.fn(),
@@ -96,6 +97,31 @@ describe("admin pages with current backend response fields", () => {
     expect(screen.getByText("Đã thanh toán").parentElement.textContent).toContain("VNPay");
     expect(screen.getByLabelText("Mã vận đơn").value).toBe("GHN-123");
     expect(screen.getByText("LYRA10")).toBeTruthy();
+  });
+
+  it("confirms a SePay transfer only after the admin checks the bank account", async () => {
+    const id = "11111111-1111-1111-1111-111111111111";
+    adminApi.getOrder.mockResolvedValue({
+      id, status: "PENDING", paymentMethod: "SEPAY", paymentStatus: "UNPAID",
+      totalAmount: 100000, shippingAddress: "Quận 1", shippingPhone: "0900000000",
+      sepay: { paymentCode: "LYRA1234567890ABCDEF", amount: 100000 }, items: []
+    });
+    adminApi.confirmSepayPayment.mockResolvedValue({ id, status: "PENDING", paymentStatus: "PAID" });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderRoute(<OrderDetailPage />, `/orders/${id}`, "/orders/:id");
+    fireEvent.click(await screen.findByRole("button", { name: "Xác nhận đã nhận tiền SePay" }));
+    await waitFor(() => expect(adminApi.confirmSepayPayment).toHaveBeenCalledWith(id));
+    confirm.mockRestore();
+  });
+  it("does not offer manual payment confirmation for an overdue SePay order", async () => {
+    const id = "11111111-1111-1111-1111-111111111111";
+    adminApi.getOrder.mockResolvedValue({ id, status: "PENDING", paymentMethod: "SEPAY", paymentStatus: "UNPAID",
+      expiresAt: new Date(Date.now() - 1000).toISOString(), totalAmount: 100000,
+      shippingAddress: "Quận 1", shippingPhone: "0900000000", items: [] });
+    renderRoute(<OrderDetailPage />, `/orders/${id}`, "/orders/:id");
+    expect(await screen.findByText(/Đã quá hạn thanh toán/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Xác nhận đã nhận tiền SePay" })).toBeNull();
+    expect(adminApi.confirmSepayPayment).not.toHaveBeenCalled();
   });
 
   it("renders promotions and their selected products", async () => {

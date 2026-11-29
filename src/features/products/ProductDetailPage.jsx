@@ -397,7 +397,7 @@ export default function ProductDetailPage() {
               {inventoryHistory.isLoading ? <SkeletonBlock rows={3} /> : (
                 <DataTable rows={(inventoryHistory.data || []).slice(0, 20)} rowKey={(row) => row.id} emptyTitle="Chưa có biến động tồn kho" columns={[
                   { key: "variantId", header: "Biến thể", render: (row) => (product.variants || []).find((variant) => variant.id === row.variantId)?.sku || row.variantId },
-                  { key: "movementType", header: "Nguồn", render: (row) => ({ MANUAL: "Điều chỉnh tay", ORDER_PLACED: "Đặt hàng", ORDER_CANCELLED: "Hủy đơn", ORDER_EXPIRED: "Đơn hết hạn", RETURN_RECEIVED: "Nhận hàng hoàn" }[row.movementType] || row.movementType || "Điều chỉnh tay") },
+                  { key: "movementType", header: "Nguồn", render: (row) => ({ MANUAL: "Điều chỉnh tay", ORDER_PLACED: "Đặt hàng", ORDER_CANCELLED: "Hủy đơn", ORDER_EXPIRED: "Đơn hết hạn", RETURN_RECEIVED: "Nhận hàng hoàn", SHIPMENT_RETURN_RECEIVED: "Nhận hàng do giao thất bại" }[row.movementType] || row.movementType || "Điều chỉnh tay") },
                   { key: "change", header: "Thay đổi", render: (row) => `${row.stockBefore} → ${row.stockAfter}` },
                   { key: "reason", header: "Lý do" },
                   { key: "createdAt", header: "Thời gian", render: (row) => formatDateTime(row.createdAt) }

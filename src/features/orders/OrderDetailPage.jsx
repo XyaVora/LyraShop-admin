@@ -18,6 +18,7 @@ import {
   paymentStatusClass
 } from "../../utils/status.js";
 import { useToastStore } from "../../store/toastStore.js";
+import DeliveryActions from "./DeliveryActions.jsx";
 
 export default function OrderDetailPage() {
   const { id } = useParams();
@@ -25,6 +26,7 @@ export default function OrderDetailPage() {
   const pushToast = useToastStore((state) => state.push);
   const [decisionNote, setDecisionNote] = useState("");
   const [cancelReason, setCancelReason] = useState("");
+  const [now, setNow] = useState(Date.now());
   const trackingForm = useForm({
     defaultValues: {
       carrier: "",
@@ -47,6 +49,12 @@ export default function OrderDetailPage() {
     queryKey: ["admin", "orders", id],
     queryFn: () => adminApi.getOrder(id)
   });
+  useEffect(() => {
+    if (query.data?.status !== "PENDING" || !query.data?.expiresAt) return undefined;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [query.data?.status, query.data?.expiresAt]);
   const trackingEvents = useQuery({
     queryKey: ["admin", "orders", id, "tracking-events"],
     queryFn: () => adminApi.listOrderTrackingEvents(id)
@@ -106,6 +114,13 @@ export default function OrderDetailPage() {
       pushToast("Đã hủy đơn hàng");
     }
   });
+  const sepayPaymentMutation = useMutation({
+    mutationFn: () => adminApi.confirmSepayPayment(id),
+    onSuccess: () => {
+      refreshAfterSale();
+      pushToast("Đã ghi nhận thanh toán SePay");
+    }
+  });
   const returnMutation = useMutation({
     mutationFn: ({ action, note }) => {
       if (action === "approve") return adminApi.approveReturnRequest(id, note);
@@ -149,7 +164,10 @@ export default function OrderDetailPage() {
     return <ErrorAlert error={query.error} />;
   }
 
-  const next = nextOrderStatus(order.status);
+  const awaitingOnlinePayment = ["VNPAY", "SEPAY"].includes(order.paymentMethod) && order.paymentStatus !== "PAID";
+  const deadlinePassed = order.status === "PENDING" && order.paymentStatus === "UNPAID"
+    && order.expiresAt && Date.parse(order.expiresAt) <= now;
+  const next = awaitingOnlinePayment || deadlinePassed ? null : nextOrderStatus(order.status);
 
   return (
     <div>
@@ -163,6 +181,7 @@ export default function OrderDetailPage() {
         description="Theo dõi trạng thái, vận chuyển, trả hàng và hoàn tiền của đơn."
       />
       {mutation.isError && <ErrorAlert error={mutation.error} />}
+      {sepayPaymentMutation.isError && <ErrorAlert error={sepayPaymentMutation.error} />}
       {trackingMutation.isError && <ErrorAlert error={trackingMutation.error} />}
       {trackingEvents.isError && <ErrorAlert error={trackingEvents.error} />}
       {trackingEventMutation.isError && <ErrorAlert error={trackingEventMutation.error} />}
@@ -171,6 +190,11 @@ export default function OrderDetailPage() {
       {returnMutation.isError && <ErrorAlert error={returnMutation.error} />}
       {refunds.isError && <ErrorAlert error={refunds.error} />}
       {refundMutation.isError && <ErrorAlert error={refundMutation.error} />}
+      <DeliveryActions order={order} onUpdated={(updated) => {
+        queryClient.setQueryData(["admin", "orders", id], updated);
+        refreshAfterSale();
+        queryClient.invalidateQueries({ queryKey: ["admin", "notifications"] });
+      }} />
       <div className="card card-body mb-3">
         <div className="row g-3">
           <div className="col-md-4">
@@ -218,6 +242,18 @@ export default function OrderDetailPage() {
             </div>
           )}
         </div>
+        {order.paymentMethod === "SEPAY" && order.paymentStatus === "UNPAID" && order.status === "PENDING" && (
+          <div className="alert alert-info mt-3 mb-0">
+            <div className="small">Đối chiếu tiền vào tài khoản ngân hàng trước khi ghi nhận thanh toán.</div>
+            {order.sepay && <div className="small mt-1">Nội dung: <strong>{order.sepay.paymentCode}</strong> · Số tiền: <strong>{formatMoney(order.sepay.amount)}</strong></div>}
+            {order.expiresAt && <div className="small mt-1">Hạn thanh toán: <strong>{formatDateTime(order.expiresAt)}</strong>. Giao dịch đến muộn cần xử lý tại mục Đối soát SePay.</div>}
+            {deadlinePassed ? <p role="status" className="small mt-2 mb-0">Đã quá hạn thanh toán. Đơn sẽ tự hủy và hoàn tồn; khoản tiền đến muộn cần được đối soát.</p>
+              : <button type="button" className="btn btn-lyra btn-sm mt-2" disabled={sepayPaymentMutation.isPending}
+              onClick={() => { if (window.confirm("Bạn đã kiểm tra tiền vào tài khoản và đúng số tiền, nội dung chuyển khoản?")) sepayPaymentMutation.mutate(); }}>
+              Xác nhận đã nhận tiền SePay
+            </button>}
+          </div>
+        )}
         {next ? (
           <button
             type="button"
@@ -229,7 +265,7 @@ export default function OrderDetailPage() {
           </button>
         ) : (
           <p className="small text-secondary mb-0 mt-3">
-            Không thể chuyển tiếp (đã giao, đã hủy, hoặc không đúng chuỗi chờ xác nhận đến đã giao).
+            {awaitingOnlinePayment ? "Cần xác nhận thanh toán trước khi xử lý đơn." : "Không thể chuyển tiếp (đã giao, đã hủy, hoặc không đúng chuỗi chờ xác nhận đến đã giao)."}
           </p>
         )}
         {order.status === "PENDING" && (
@@ -276,7 +312,7 @@ export default function OrderDetailPage() {
           )}
         </div>
       )}
-      {order.paymentStatus === "PAID" && (order.status === "CANCELLED" || ["RECEIVED", "PARTIALLY_REFUNDED"].includes(order.returnStatus)) && (
+      {order.paymentStatus === "PAID" && (["CANCELLED", "RETURNED_TO_SHOP"].includes(order.status) || ["RECEIVED", "PARTIALLY_REFUNDED"].includes(order.returnStatus)) && (
         <form className="card card-body mb-3" onSubmit={refundForm.handleSubmit((values) => refundMutation.mutate(values))}>
           <h2 className="h6">Ghi nhận hoàn tiền thủ công</h2>
           <p className="small text-secondary">Chỉ xác nhận sau khi tiền đã được hoàn ngoài hệ thống qua VNPay, ngân hàng hoặc tiền mặt. Thao tác này chỉ lưu sổ theo dõi, không tự chuyển tiền. Mã tham chiếu phải duy nhất.</p>

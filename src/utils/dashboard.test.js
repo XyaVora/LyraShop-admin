@@ -32,6 +32,9 @@ describe("dashboard insights", () => {
       "confirmed",
       "processing",
       "shipping",
+      "deliveryFailed",
+      "returningToShop",
+      "returnedToShop",
       "delivered",
       "cancelled"
     ]);
@@ -40,5 +43,11 @@ describe("dashboard insights", () => {
       share: 0.3
     });
     expect(formatPercent(0.1)).toContain("%");
+  });
+
+  it("includes unresolved delivery problems in the open queue", () => {
+    expect(openOrderCount({ ...orders, deliveryFailed: 2, returningToShop: 1, returnedToShop: 4 })).toBe(9);
+    expect(orderPipeline({ ...orders, deliveryFailed: 2 }).find((item) => item.key === "deliveryFailed").label)
+      .toBe("Giao thất bại");
   });
 });

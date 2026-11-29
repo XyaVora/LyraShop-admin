@@ -91,6 +91,18 @@ export const adminApi = {
   listOrders() {
     return requestEndpoint(admin.orders).then((res) => res.data);
   },
+  listSepayReconciliation() {
+    return requestEndpoint(admin.sepayReconciliation).then((res) => res.data);
+  },
+  listSepayResolutions() {
+    return requestEndpoint(admin.sepayResolutions).then((res) => res.data);
+  },
+  resolveSepay(source, transactionId, input) {
+    const body = { action: input.action, note: String(input.note).trim() };
+    if (input.action === "CONFIRM_PAYMENT" && input.orderId) body.orderId = input.orderId.trim();
+    if (input.reference?.trim()) body.reference = input.reference.trim();
+    return requestEndpoint(admin.resolveSepay(source, transactionId), body).then((res) => res.data);
+  },
   listOrdersPage(params) {
     return api.get(admin.ordersPage.path, { params }).then((res) => res.data);
   },
@@ -99,6 +111,12 @@ export const adminApi = {
   },
   updateOrderStatus(id, status) {
     return requestEndpoint(admin.updateOrderStatus(id), updateOrderStatusBody(status)).then((res) => res.data);
+  },
+  confirmSepayPayment(id) {
+    return requestEndpoint(admin.confirmSepayPayment(id)).then((res) => res.data);
+  },
+  deliveryAction(id, action, reason) {
+    return requestEndpoint(admin.deliveryAction(id, action), { reason: reason.trim() }).then((res) => res.data);
   },
   cancelOrder(id, reason) {
     return requestEndpoint(admin.cancelOrder(id), cancelOrderBody(reason)).then((res) => res.data);

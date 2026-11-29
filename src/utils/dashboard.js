@@ -5,6 +5,9 @@ const PIPELINE_KEYS = [
   "confirmed",
   "processing",
   "shipping",
+  "deliveryFailed",
+  "returningToShop",
+  "returnedToShop",
   "delivered",
   "cancelled"
 ];
@@ -28,7 +31,7 @@ export function cancelRate(orders) {
 }
 
 export function openOrderCount(orders) {
-  return ["pending", "confirmed", "processing", "shipping"]
+  return ["pending", "confirmed", "processing", "shipping", "deliveryFailed", "returningToShop"]
     .reduce((sum, key) => sum + (Number(orders?.[key]) || 0), 0);
 }
 
@@ -38,7 +41,7 @@ export function orderPipeline(orders) {
     const count = Number(orders?.[key]) || 0;
     return {
       key,
-      label: ORDER_STATUS_LABEL[key.toUpperCase()] || key,
+      label: ORDER_STATUS_LABEL[key.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()] || key,
       count,
       share: total > 0 ? count / total : 0
     };

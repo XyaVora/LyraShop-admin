@@ -68,6 +68,7 @@ describe("auth and admin endpoint mapping", () => {
       path: "/api/v1/admin/orders/o1/status"
     });
     expect(admin.cancelOrder("o1")).toEqual({ method: "PUT", path: "/api/v1/admin/orders/o1/cancel" });
+    expect(admin.confirmSepayPayment("o1")).toEqual({ method: "POST", path: "/api/v1/admin/orders/o1/sepay/confirm-payment" });
     expect(admin.returnRequests).toEqual({ method: "GET", path: "/api/v1/admin/orders/return-requests" });
     expect(admin.approveReturnRequest("o1")).toEqual({ method: "PUT", path: "/api/v1/admin/orders/o1/return-request/approve" });
     expect(admin.createRefund("o1")).toEqual({ method: "POST", path: "/api/v1/admin/orders/o1/refunds" });

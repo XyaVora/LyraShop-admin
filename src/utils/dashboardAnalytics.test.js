@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { chartPoints, dashboardAnalytics, percentageChange } from "./dashboardAnalytics.js";
 
 describe("dashboard period analytics", () => {
+  it("excludes cancelled and carrier-returned orders even while a refund is pending", () => {
+    const now = new Date("2026-09-28T12:00:00Z");
+    const analytics = dashboardAnalytics(["CANCELLED", "RETURNED_TO_SHOP"].map((status) => ({
+      status, paymentStatus: "PAID", totalAmount: 500, paidAt: "2026-09-28T08:00:00Z"
+    })), now);
+    expect(analytics.current.revenue).toBe(0);
+    expect(analytics.current.paidCount).toBe(0);
+    expect(analytics.series.at(-1).revenue).toBe(0);
+  });
   it("builds real 30-day revenue and comparison metrics from orders", () => {
     const now = new Date("2026-09-28T12:00:00Z");
     const analytics = dashboardAnalytics([

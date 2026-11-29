@@ -15,6 +15,7 @@ import ReviewListPage from "../../features/reviews/ReviewListPage.jsx";
 import PromotionPage from "../../features/promotions/PromotionPage.jsx";
 import VoucherPage from "../../features/vouchers/VoucherPage.jsx";
 import AuditLogPage from "../../features/audit/AuditLogPage.jsx";
+import SepayReconciliationPage from "../../features/payments/SepayReconciliationPage.jsx";
 import { useAuthStore } from "../../store/authStore.js";
 
 function RequireAdmin({ children }) {
@@ -56,6 +57,7 @@ export default function AppRouter() {
         <Route path="orders" element={<RequireRole roles={["ADMIN", "ORDER_MANAGER", "SUPPORT"]}><OrderListPage /></RequireRole>} />
         <Route path="orders/:id" element={<RequireRole roles={["ADMIN", "ORDER_MANAGER", "SUPPORT"]}><OrderDetailPage /></RequireRole>} />
         <Route path="returns" element={<RequireRole roles={["ADMIN", "ORDER_MANAGER", "SUPPORT"]}><ReturnQueuePage /></RequireRole>} />
+        <Route path="payments/sepay" element={<RequireRole roles={["ADMIN"]}><SepayReconciliationPage /></RequireRole>} />
         <Route path="users" element={<RequireRole roles={["ADMIN", "ORDER_MANAGER", "SUPPORT"]}><UserListPage /></RequireRole>} />
         <Route path="users/:id" element={<RequireRole roles={["ADMIN", "ORDER_MANAGER", "SUPPORT"]}><UserDetailPage /></RequireRole>} />
         <Route path="reviews" element={<RequireRole roles={["ADMIN", "CATALOG_MANAGER", "SUPPORT"]}><ReviewListPage /></RequireRole>} />

@@ -265,11 +265,22 @@ export function adminEndpoints() {
       path: `/api/v1/admin/categories/${id}/activate`
     }),
     orders: { method: "GET", path: "/api/v1/admin/orders" },
+    sepayReconciliation: { method: "GET", path: "/api/v1/admin/payments/sepay/reconciliation" },
+    sepayResolutions: { method: "GET", path: "/api/v1/admin/payments/sepay/reconciliation/resolved" },
+    resolveSepay: (source, transactionId) => ({
+      method: "POST",
+      path: `/api/v1/admin/payments/sepay/reconciliation/${encodeURIComponent(source)}/${encodeURIComponent(transactionId)}/resolve`
+    }),
     ordersPage: { method: "GET", path: "/api/v1/admin/orders/page" },
     order: (id) => ({ method: "GET", path: `/api/v1/admin/orders/${id}` }),
+    deliveryAction: (id, action) => ({ method: "POST", path: `/api/v1/admin/orders/${id}/delivery/${encodeURIComponent(action)}` }),
     updateOrderStatus: (id) => ({
       method: "PUT",
       path: `/api/v1/admin/orders/${id}/status`
+    }),
+    confirmSepayPayment: (id) => ({
+      method: "POST",
+      path: `/api/v1/admin/orders/${id}/sepay/confirm-payment`
     }),
     cancelOrder: (id) => ({
       method: "PUT",

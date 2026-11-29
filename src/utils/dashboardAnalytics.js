@@ -18,6 +18,10 @@ function netRevenue(order) {
   return Math.max(0, (Number(order.totalAmount) || 0) - (Number(order.refundedAmount) || 0));
 }
 
+function revenueOrder(order) {
+  return order.paymentStatus === "PAID" && !["CANCELLED", "RETURNED_TO_SHOP"].includes(order.status);
+}
+
 export function percentageChange(current, previous) {
   if (!Number.isFinite(current) || !Number.isFinite(previous) || previous === 0) {
     return null;
@@ -27,7 +31,7 @@ export function percentageChange(current, previous) {
 
 export function summarizeOrders(orders, start, end) {
   const periodOrders = (orders || []).filter((order) => inPeriod(order, start, end));
-  const paidOrders = periodOrders.filter((order) => order.paymentStatus === "PAID");
+  const paidOrders = periodOrders.filter(revenueOrder);
   const revenue = paidOrders.reduce((sum, order) => sum + netRevenue(order), 0);
   const delivered = periodOrders.filter((order) => order.status === "DELIVERED").length;
   return {
@@ -49,7 +53,7 @@ export function dashboardAnalytics(orders, now = new Date()) {
     const start = new Date(currentStart.getTime() + index * DAY_MS);
     const dayEnd = new Date(start.getTime() + DAY_MS);
     const revenue = (orders || [])
-      .filter((order) => order.paymentStatus === "PAID" && inPeriod(order, start, dayEnd))
+      .filter((order) => revenueOrder(order) && inPeriod(order, start, dayEnd))
       .reduce((sum, order) => sum + netRevenue(order), 0);
     return { date: start, revenue };
   });
