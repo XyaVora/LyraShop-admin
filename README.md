@@ -2,6 +2,22 @@
 
 React admin dashboard for LyraShop. It talks to the existing Spring Boot API in `LyraShop-backend`. Business rules, authentication, and authorization stay on the Java backend. This repository is only the admin UI.
 
+## Dashboard reports
+
+The dashboard requests one backend report for its metrics, daily chart, net
+best sellers, and order pipeline. The default range covers the latest 30
+calendar days in Asia/Ho_Chi_Minh, including today. Use 7/30/90-day shortcuts
+or an inclusive custom range of 1–366 days. Comparisons use the equally long
+preceding period. The latest three orders remain an explicitly labelled
+all-time list and use the paginated orders endpoint.
+
+Money and best sellers follow the payment date; order counts and delivery
+completion follow the placement date. Later refunds update the original payment
+period. Net revenue includes shipping and gift fees and subtracts recorded
+refunds; cancelled and warehouse-returned shipments are excluded. Best sellers
+exclude those fees and account for voucher/coin discounts and refunds, while net
+units decrease only after warehouse receipt of a customer return.
+
 ## Stack
 
 React 18, Vite, Bootstrap 5, Zustand, TanStack Query, Axios, React Router, React Hook Form, Zod.

@@ -27,8 +27,8 @@ const admin = adminEndpoints();
 const published = publicEndpoints();
 
 export const adminApi = {
-  dashboard() {
-    return requestEndpoint(admin.dashboard).then((res) => res.data);
+  dashboard(params) {
+    return api.get(admin.dashboard.path, { params }).then((res) => res.data);
   },
   listNotifications() {
     return requestEndpoint(admin.notifications).then((res) => res.data);

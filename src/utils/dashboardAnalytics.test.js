@@ -1,52 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { chartPoints, dashboardAnalytics, percentageChange } from "./dashboardAnalytics.js";
+import { chartPoints, percentageChange } from "./dashboardAnalytics.js";
 
-describe("dashboard period analytics", () => {
-  it("excludes cancelled and carrier-returned orders even while a refund is pending", () => {
-    const now = new Date("2026-09-28T12:00:00Z");
-    const analytics = dashboardAnalytics(["CANCELLED", "RETURNED_TO_SHOP"].map((status) => ({
-      status, paymentStatus: "PAID", totalAmount: 500, paidAt: "2026-09-28T08:00:00Z"
-    })), now);
-    expect(analytics.current.revenue).toBe(0);
-    expect(analytics.current.paidCount).toBe(0);
-    expect(analytics.series.at(-1).revenue).toBe(0);
-  });
-  it("builds real 30-day revenue and comparison metrics from orders", () => {
-    const now = new Date("2026-09-28T12:00:00Z");
-    const analytics = dashboardAnalytics([
-      { createdAt: "2026-09-28T08:00:00Z", paymentStatus: "PAID", status: "DELIVERED", totalAmount: 200 },
-      { createdAt: "2026-09-20T08:00:00Z", paymentStatus: "UNPAID", status: "PROCESSING", totalAmount: 500 },
-      { createdAt: "2026-08-20T08:00:00Z", paymentStatus: "PAID", status: "DELIVERED", totalAmount: 100 }
-    ], now);
-
-    expect(analytics.current).toMatchObject({ revenue: 200, paidCount: 1, totalOrders: 2 });
-    expect(analytics.previous).toMatchObject({ revenue: 100, paidCount: 1, totalOrders: 1 });
-    expect(analytics.changes.revenue).toBe(1);
-    expect(analytics.series).toHaveLength(30);
-    expect(analytics.series.at(-1).revenue).toBe(200);
-  });
-
-  it("does not invent a percentage when the previous period is zero", () => {
+describe("dashboard chart and trends", () => {
+  it("does not invent a percentage for missing or zero baseline data", () => {
     expect(percentageChange(10, 0)).toBeNull();
-    expect(chartPoints([{ revenue: 0 }, { revenue: 10 }], 100, 50)).toEqual([
-      expect.objectContaining({ x: 0, y: 50 }),
-      expect.objectContaining({ x: 100, y: 0 })
+    expect(percentageChange(Number.NaN, 10)).toBeNull();
+    expect(percentageChange(10, Number.NaN)).toBeNull();
+  });
+  it("shows increases, decreases and a zero current total", () => {
+    expect(percentageChange(200, 100)).toBe(1);
+    expect(percentageChange(100, 200)).toBe(-0.5);
+    expect(percentageChange(0, 100)).toBe(-1);
+  });
+  it("preserves server dates and scales daily revenue", () => {
+    expect(chartPoints([{ date: "2026-11-29", revenue: 0 }, { date: "2026-11-30", revenue: 10 }], 100, 50)).toEqual([
+      { date: "2026-11-29", revenue: 0, x: 0, y: 50 },
+      { date: "2026-11-30", revenue: 10, x: 100, y: 0 }
     ]);
   });
-
-  it("uses payment time and subtracts partial refunds from revenue", () => {
-    const now = new Date("2026-09-28T12:00:00Z");
-    const analytics = dashboardAnalytics([{
-      createdAt: "2026-07-01T08:00:00Z",
-      paidAt: "2026-09-28T08:00:00Z",
-      paymentStatus: "PAID",
-      status: "DELIVERED",
-      totalAmount: 500,
-      refundedAmount: 125
-    }], now);
-
-    expect(analytics.current.revenue).toBe(375);
-    expect(analytics.current.paidCount).toBe(1);
-    expect(analytics.series.at(-1).revenue).toBe(375);
+  it("supports empty, one-day and zero-revenue reports without invalid coordinates", () => {
+    expect(chartPoints([])).toEqual([]);
+    expect(chartPoints([{ revenue: 0 }], 100, 50)).toEqual([{ revenue: 0, x: 0, y: 50 }]);
+    expect(chartPoints([{ revenue: 20 }], 100, 50)).toEqual([{ revenue: 20, x: 0, y: 0 }]);
   });
 });
