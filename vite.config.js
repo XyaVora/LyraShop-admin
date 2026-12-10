@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 
 const apiProxy = {
   "/admin-api": {
-    target: "http://localhost:8080",
+    target: process.env.LYRA_API_PROXY_TARGET || "http://localhost:8080",
     changeOrigin: true,
     rewrite: (path) => path.replace(/^\/admin-api/, "/api"),
     cookiePathRewrite: {

@@ -223,6 +223,7 @@ export default function OrderDetailPage() {
             <div className="text-secondary small">Tổng</div>
             <div className="fw-semibold">{formatMoney(order.totalAmount)}</div>
           </div>
+          <div className="col-12"><strong>Người nhận:</strong> {order.shippingRecipientName || "Chưa lưu tên người nhận"}</div>
           <div className="col-md-6"><strong>Địa chỉ:</strong> {order.shippingAddress}</div>
           <div className="col-md-3"><strong>SĐT:</strong> {order.shippingPhone}</div>
           <div className="col-md-3"><strong>Tạo lúc:</strong> {formatDateTime(order.createdAt)}</div>

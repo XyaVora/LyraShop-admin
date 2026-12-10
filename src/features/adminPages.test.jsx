@@ -79,6 +79,7 @@ describe("admin pages with current backend response fields", () => {
       paymentMethod: "VNPAY",
       paymentStatus: "PAID",
       shippingAddress: "Quận 1, TP.HCM",
+      shippingRecipientName: "Người nhận quà",
       shippingPhone: "0900000000",
       note: "Giao giờ hành chính",
       voucherCode: "LYRA10",
@@ -94,6 +95,7 @@ describe("admin pages with current backend response fields", () => {
     renderRoute(<OrderDetailPage />, "/orders/11111111-1111-1111-1111-111111111111", "/orders/:id");
 
     expect(await screen.findByText("Giao giờ hành chính")).toBeTruthy();
+    expect(screen.getByText("Người nhận quà", { exact: false })).toBeTruthy();
     expect(screen.getByText("Đã thanh toán").parentElement.textContent).toContain("VNPay");
     expect(screen.getByLabelText("Mã vận đơn").value).toBe("GHN-123");
     expect(screen.getByText("LYRA10")).toBeTruthy();

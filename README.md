@@ -44,3 +44,13 @@ UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
 ## Auth
 
 Access tokens stay in memory. Refresh and CSRF cookies are HttpOnly. After a full reload the app calls `GET /api/v1/auth/csrf` then `POST /api/v1/auth/refresh`.
+
+
+## Dependency security baseline (2026-12-10)
+
+Verified on Node.js 24.16.0: Vite 6.4.6, React plugin 4.7.0, Vitest 4.1.12,
+React Router DOM 7.18.7, Zod 4.6.7 and Hook Form resolvers 5.9.2. Use `npm ci`
+to reproduce package-lock.json and `npm audit` to recheck the registry.
+The upgrade includes login/form regressions for rejected invalid input,
+Vietnamese errors, numeric coercion and successful navigation after saving.
+Restart development servers after installing the updated dependencies.
