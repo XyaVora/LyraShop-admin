@@ -6,10 +6,19 @@ import DashboardPage from "./DashboardPage.jsx";
 import { adminApi } from "../../services/api/adminApi.js";
 import { reportRange } from "../../utils/reportRange.js";
 import { formatMoney } from "../../utils/format.js";
+import { downloadCsv } from "../../utils/csv.js";
+import { downloadRevenueExcel } from "./revenueExcel.js";
 
 vi.mock("../../services/api/adminApi.js", () => ({ adminApi: {
   dashboard: vi.fn(), listOrdersPage: vi.fn(), listOrders: vi.fn()
 } }));
+vi.mock("../../utils/csv.js", async (importOriginal) => ({
+  ...await importOriginal(),
+  downloadCsv: vi.fn()
+}));
+
+vi.mock("./revenueExcel.js", () => ({ downloadRevenueExcel: vi.fn() }));
+
 const summary = { paidTotal: 240000, grossPaidTotal: 280000, refundedTotal: 40000,
   paidOrderCount: 2, averagePaidOrder: 120000, completionRate: 0.5, totalOrders: 4 };
 const report = { summary, previous: { ...summary, paidTotal: 120000 },
@@ -59,6 +68,64 @@ describe("dashboard reports", () => {
     fireEvent.click(screen.getByRole("button", { name: "7 ngày" }));
     await waitFor(() => expect(adminApi.dashboard).toHaveBeenCalledWith(reportRange(7)));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("exports daily amounts and the summary for the loaded period, including zero days", async () => {
+    const from = "2026-11-20";
+    const to = "2026-11-21";
+    let resolveReport;
+    const pendingReport = new Promise((resolve) => { resolveReport = resolve; });
+    adminApi.dashboard.mockResolvedValueOnce(report).mockReturnValueOnce(pendingReport);
+    renderPage();
+    await screen.findByText("Doanh thu thuần");
+
+    fireEvent.change(screen.getByLabelText("Từ ngày"), { target: { value: from } });
+    fireEvent.change(screen.getByLabelText("Đến ngày"), { target: { value: to } });
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng" }));
+    const exportButton = screen.getByRole("button", { name: "Xuất báo cáo doanh thu (CSV)" });
+    const excelButton = screen.getByRole("button", { name: "Xuất Excel (.xlsx)" });
+    expect(exportButton.disabled).toBe(true);
+    expect(excelButton.disabled).toBe(true);
+    fireEvent.click(exportButton);
+    fireEvent.click(excelButton);
+    expect(downloadCsv).not.toHaveBeenCalled();
+    expect(downloadRevenueExcel).not.toHaveBeenCalled();
+    await waitFor(() => expect(adminApi.dashboard).toHaveBeenLastCalledWith({ from, to }));
+
+    resolveReport({ ...report,
+      summary: { ...summary, grossPaidTotal: 280000.5, paidTotal: 240000.5 },
+      series: [
+        { date: from, grossPaidTotal: 280000.5, refundedTotal: 40000, paidTotal: 240000.5 },
+        { date: to, grossPaidTotal: 0, refundedTotal: 0, paidTotal: 0 }
+      ]
+    });
+    await waitFor(() => expect(exportButton.disabled).toBe(false));
+    fireEvent.change(screen.getByLabelText("Đến ngày"), { target: { value: "2026-11-30" } });
+    fireEvent.click(exportButton);
+
+    expect(downloadCsv).toHaveBeenCalledExactlyOnceWith(
+      "bao-cao-doanh-thu_2026-11-20_2026-11-21.csv",
+      [
+        "Ngày thanh toán,Doanh thu trước hoàn tiền (VND),Tiền đã hoàn (VND),Doanh thu thuần (VND)",
+        "2026-11-20,280000.5,40000,240000.5",
+        "2026-11-21,0,0,0",
+        "Tổng cộng,280000.5,40000,240000.5"
+      ].join("\n")
+    );
+    downloadRevenueExcel.mockRejectedValueOnce(new Error("Download failed")).mockResolvedValueOnce(undefined);
+    fireEvent.click(excelButton);
+    expect((await screen.findByRole("alert")).textContent).toContain("Không thể xuất báo cáo Excel");
+    fireEvent.click(excelButton);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(downloadRevenueExcel).toHaveBeenCalledTimes(2);
+    expect(downloadRevenueExcel).toHaveBeenLastCalledWith(
+      "bao-cao-doanh-thu_2026-11-20_2026-11-21.xlsx", expect.any(Array), [
+        { date: from, grossPaidTotal: 280000.5, refundedTotal: 40000, paidTotal: 240000.5 },
+        { date: to, grossPaidTotal: 0, refundedTotal: 0, paidTotal: 0 },
+        { ...summary, date: "Tổng cộng", grossPaidTotal: 280000.5, paidTotal: 240000.5 }
+      ]
+    );
+    expect(adminApi.dashboard).toHaveBeenCalledTimes(2);
   });
 
   it("keeps undefined averages and completion rates blank for periods with no orders", async () => {

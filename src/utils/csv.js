@@ -1,3 +1,5 @@
+import { downloadBlob } from "./downloadBlob.js";
+
 export function escapeCsvCell(value) {
   const text = value == null ? "" : String(value);
   if (/[",\n\r]/.test(text)) {
@@ -16,14 +18,7 @@ export function toCsv(columns, rows) {
 
 export function downloadCsv(filename, csv) {
   const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  downloadBlob(filename, blob);
 }
 
 export async function loadAllPages(fetchPage, params = {}) {

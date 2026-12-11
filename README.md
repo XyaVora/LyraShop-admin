@@ -11,6 +11,12 @@ or an inclusive custom range of 1–366 days. Comparisons use the equally long
 preceding period. The latest three orders remain an explicitly labelled
 all-time list and use the paginated orders endpoint.
 
+In **Tổng quan**, apply a date range and choose **Xuất Excel (.xlsx)** or
+**Xuất báo cáo doanh thu (CSV)**. Both formats include each payment date, gross
+revenue, recorded refunds, net revenue in VND, and a period total. Excel stores
+dates and amounts as typed cells and freezes the heading row. The filename
+contains the applied dates.
+
 Money and best sellers follow the payment date; order counts and delivery
 completion follow the placement date. Later refunds update the original payment
 period. Net revenue includes shipping and gift fees and subtracts recorded

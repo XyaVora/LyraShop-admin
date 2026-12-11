@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { downloadCsv, toCsv } from "../../utils/csv.js";
 
-export default function ExportCsvButton({ filename, columns, rows, loadRows }) {
+export default function ExportCsvButton({ filename, columns, rows, loadRows, label }) {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   async function exportRows() {
@@ -24,7 +24,7 @@ export default function ExportCsvButton({ filename, columns, rows, loadRows }) {
       onClick={exportRows}
       aria-describedby={failed ? `${filename}-export-error` : undefined}
     >
-      {loading ? "Đang xuất..." : loadRows ? "Xuất toàn bộ CSV" : "Xuất CSV"}
+      {loading ? "Đang xuất..." : (label ?? (loadRows ? "Xuất toàn bộ CSV" : "Xuất CSV"))}
     </button>
     {failed && <span id={`${filename}-export-error`} className="small text-danger">Không thể xuất dữ liệu.</span>}
   </>;

@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { adminApi } from "../../services/api/adminApi.js";
 import ErrorAlert from "../../components/common/ErrorAlert.jsx";
+import ExportCsvButton from "../../components/common/ExportCsvButton.jsx";
+import ExportRevenueExcelButton from "./ExportRevenueExcelButton.jsx";
 import SkeletonBlock from "../../components/common/SkeletonBlock.jsx";
 import StatusBadge from "../../components/common/StatusBadge.jsx";
 import { openOrderCount, orderPipeline, formatPercent } from "../../utils/dashboard.js";
@@ -11,6 +13,13 @@ import { chartPoints, percentageChange } from "../../utils/dashboardAnalytics.js
 import { reportRange, rangeError } from "../../utils/reportRange.js";
 import { formatDateTime, formatMoney } from "../../utils/format.js";
 import { ORDER_STATUS_LABEL, orderStatusClass } from "../../utils/status.js";
+
+const revenueColumns = [
+  { header: "Ngày thanh toán", value: (row) => row.date },
+  { header: "Doanh thu trước hoàn tiền (VND)", value: (row) => row.grossPaidTotal },
+  { header: "Tiền đã hoàn (VND)", value: (row) => row.refundedTotal },
+  { header: "Doanh thu thuần (VND)", value: (row) => row.paidTotal }
+];
 
 function trendMeta(change) {
   if (change == null) {
@@ -43,6 +52,10 @@ export default function DashboardPage() {
     queryFn: () => adminApi.listOrdersPage({ page: 0, size: 3, sort: "createdAt", direction: "desc" }) });
   const data = query.data;
   const summary = data?.summary;
+  const revenueRows = query.isSuccess && summary && data.series?.length
+    ? [...data.series, { ...summary, date: "Tổng cộng" }]
+    : [];
+  const revenueFilename = `bao-cao-doanh-thu_${range.from}_${range.to}`;
   const previous = data?.previous;
   const recentOrders = ordersQuery.data?.content || [];
   const pipeline = data ? orderPipeline(data.orders) : [];
@@ -80,6 +93,17 @@ export default function DashboardPage() {
           {[7,30,90].map((days) => <button key={days} type="button" className="btn btn-outline-secondary btn-sm" onClick={() => {
             const selected = reportRange(days); setDraft(selected); setRange(selected); setValidation("");
           }}>{days} ngày</button>)}
+          <ExportCsvButton
+            label="Xuất báo cáo doanh thu (CSV)"
+            filename={`${revenueFilename}.csv`}
+            columns={revenueColumns}
+            rows={revenueRows}
+          />
+          <ExportRevenueExcelButton
+            filename={`${revenueFilename}.xlsx`}
+            columns={revenueColumns}
+            rows={revenueRows}
+          />
         </div>
         {validation && <div role="alert" className="text-danger small mt-2">{validation}</div>}
         <p className="small text-secondary mb-0 mt-2">Đang xem {range.from} đến {range.to} (giờ Việt Nam). Đơn theo ngày đặt; tiền và bán chạy theo ngày thanh toán. Hoàn tiền cập nhật lại kỳ thanh toán của đơn.</p>

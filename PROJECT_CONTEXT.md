@@ -1,6 +1,6 @@
 # LyraShop admin — project handoff
 
-Updated: 2026-12-10. Working tree based on `5459fb1`; changes are uncommitted.
+Updated: 2026-12-10. Working tree based on `53808cf`.
 
 ## Decisions and existing work
 
@@ -58,3 +58,21 @@ Updated: 2026-12-10. Working tree based on `5459fb1`; changes are uncommitted.
   validation failures; the schema blocks invalid data. Address as a UI follow-up.
 - Real shipping/refund transfers and production operations need separate setup
   and verification. No deployment, money transfer or customer data change occurred.
+
+## Revenue export
+
+- Admin dashboard supports Excel (.xlsx) and UTF-8 CSV exports using its loaded
+  report and applied date range. Both cover each payment date, gross revenue,
+  refunds, net revenue in VND, zero days and the authoritative period total.
+  The filename uses the applied dates. The buttons wait for the selected report
+  and the Excel control handles download failure and retry.
+- Excel preserves numeric money cells and native dates, freezes the header and
+  highlights the total row. `write-excel-file` 4.1.1 is loaded on demand, using
+  the existing Content Security Policy. The dependency audit reports zero
+  findings. No dashboard API changes were needed.
+- Changed DashboardPage/dashboard test, the new Excel button and writer, the
+  shared Blob downloader, CSV helper, npm manifests and README.
+- Verification: 61 admin tests and production build passed. Edge downloaded both
+  formats from the production build under the existing Content Security Policy
+  with disposable MySQL. A separate reader verified all 366 dates, numeric
+  amounts (including zeros), total and frozen header against the real API report.
